@@ -8,6 +8,9 @@ import 'package:uuid/uuid.dart';
 import '../database/database_helper.dart';
 import '../models/item_inventaris.dart';
 import '../services/cloudinary_service.dart';
+import '../services/notification_service.dart';
+import '../services/preference_service.dart';
+import '../services/sync_service.dart';
 
 class TambahPeminjamanPage extends StatefulWidget {
   const TambahPeminjamanPage({super.key});
@@ -123,8 +126,11 @@ class _TambahPeminjamanPageState extends State<TambahPeminjamanPage> {
       jaminanFinal = urlCloud ?? 'Tanpa Foto EKP';
     }
 
+    final idBaru = const Uuid().v4();
+    final batasStr = _formatDateTime(_batasKembali);
+
     final row = {
-      'id': const Uuid().v4(),
+      'id': idBaru,
       'nama_santri': namaSantriController.text.trim(),
       'kamar_santri': kamarSantriController.text.trim().isEmpty
           ? '-'
@@ -132,13 +138,27 @@ class _TambahPeminjamanPageState extends State<TambahPeminjamanPage> {
       'kode_unik': _inputManual ? '' : (itemTerpilih?.kodeUnik ?? ''),
       'nama_barang': namaBarangFinal,
       'tanggal_pinjam': _formatDateTime(DateTime.now()),
-      'batas_kembali': _formatDateTime(_batasKembali),
+      'batas_kembali': batasStr,
       'jaminan_ekp': jaminanFinal,
       'status': 'Dipinjam',
       'is_synced': kIsWeb ? 1 : 0,
     };
 
     await DatabaseHelper.instance.insertPeminjaman(row);
+
+    final aktifPengingat = await PreferenceService.getPengingatPinjam();
+    if (aktifPengingat) {
+      await NotificationService.jadwalkanPengingatPeminjaman(
+        idPinjam: idBaru,
+        namaSantri: namaSantriController.text.trim(),
+        namaBarang: namaBarangFinal,
+        batasKembaliStr: batasStr,
+      );
+    }
+
+    if (!kIsWeb) {
+      SyncService.syncSemuaData();
+    }
 
     if (!mounted) return;
     setState(() => _isSaving = false);
@@ -232,7 +252,7 @@ class _TambahPeminjamanPageState extends State<TambahPeminjamanPage> {
                   ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Batas Waktu Wajib Kembali',
+                  'Batas Waktu Wajib Kembali (Alarm Otomatis)',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 const SizedBox(height: 6),
@@ -328,9 +348,9 @@ class _TambahPeminjamanPageState extends State<TambahPeminjamanPage> {
               ),
             ),
             onPressed: _isSaving ? null : _simpanPeminjaman,
-            icon: const Icon(Icons.check_circle_outline),
+            icon: const Icon(Icons.save_rounded),
             label: Text(
-              _isSaving ? 'Menyimpan...' : 'Simpan Peminjaman',
+              _isSaving ? 'Menyimpan...' : 'Simpan & Setel Pengingat',
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
           ),

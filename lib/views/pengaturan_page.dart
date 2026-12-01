@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../services/background_service.dart';
+import '../services/notification_service.dart';
 import '../services/preference_service.dart';
 import 'role_selection_page.dart';
 
@@ -83,10 +86,17 @@ class _PengaturanPageState extends State<PengaturanPage> {
     await PreferenceService.setJamInspeksi(_jamInspeksi);
     await PreferenceService.setPengingatPinjam(_pengingatPinjam);
 
+    // Perbarui jadwal alarm inspeksi harian
+    if (widget.isAdminSarpras && _pengingatInspeksi) {
+      await NotificationService.jadwalkanAlarmInspeksiHarian(_jamInspeksi);
+    } else {
+      await NotificationService.batalkanAlarmInspeksi();
+    }
+
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Preferensi & pengaturan berhasil disimpan!'),
+        content: Text('Preferensi & jadwal pengingat berhasil disimpan!'),
       ),
     );
   }
@@ -295,7 +305,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                             style: TextStyle(fontSize: 14),
                           ),
                           subtitle: const Text(
-                            'Notifikasi otomatis saat batas kembali alat santri tiba',
+                            'Alarm notifikasi saat batas kembali alat santri tiba',
                             style: TextStyle(fontSize: 12),
                           ),
                           value: _pengingatPinjam,
@@ -345,6 +355,84 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     ],
                   ),
                 ),
+
+                // Kartu Uji Coba Notifikasi & Background Task (Android)
+                if (!kIsWeb) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Uji Coba Notifikasi & Background Task',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Gunakan tombol ini untuk menguji push notification & Workmanager secara langsung.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  await NotificationService.tampilkanNotifikasiInstan(
+                                    id: 9999,
+                                    judul: 'Tes Notifikasi Sarpras Asrama F',
+                                    isi: 'Layanan notifikasi lokal & jadwal pengingat aktif di perangkat ini.',
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.notifications_active_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text(
+                                  'Tes Notifikasi',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  await BackgroundService.jalankanTugasSekaliSekarang();
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Background sync Workmanager dijadwalkan!',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.sync_rounded, size: 18),
+                                label: const Text(
+                                  'Tes Worker',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
 
                 FilledButton.icon(
