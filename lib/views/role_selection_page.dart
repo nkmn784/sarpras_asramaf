@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../services/preference_service.dart';
@@ -22,17 +23,29 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
   }
 
   Future<void> _cekSesiLoginAktif() async {
+    // Khusus versi Web, jangan auto-login agar halaman pemilihan aktor selalu muncul pertama kali
+    if (kIsWeb) {
+      if (mounted) setState(() => _memeriksaSesi = false);
+      return;
+    }
+
     final user = FirebaseAuth.instance.currentUser;
     final roleTersimpan = await PreferenceService.getRoleAktif();
 
     if (!mounted) return;
-    if (user != null &&
-        (roleTersimpan == 'admin' || roleTersimpan == 'warga')) {
+    if (user != null && !user.isAnonymous && roleTersimpan == 'admin') {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              MainNavigationPage(isAdminSarpras: roleTersimpan == 'admin'),
+          builder: (_) => const MainNavigationPage(isAdminSarpras: true),
+        ),
+      );
+      return;
+    } else if (user != null && roleTersimpan == 'warga') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const MainNavigationPage(isAdminSarpras: false),
         ),
       );
       return;
@@ -66,9 +79,16 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
     setState(() => _sedangProses = true);
 
     try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      // Jika sebelumnya masih tersisa sesi akun pengurus, keluarkan dulu
+      if (currentUser != null && !currentUser.isAnonymous) {
+        await FirebaseAuth.instance.signOut();
+      }
+
       if (FirebaseAuth.instance.currentUser == null) {
         await FirebaseAuth.instance.signInAnonymously();
       }
+
       await PreferenceService.setRoleAktif('warga');
       if (!mounted) return;
       Navigator.pushReplacement(

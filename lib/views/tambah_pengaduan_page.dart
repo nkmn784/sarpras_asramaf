@@ -12,7 +12,10 @@ import '../services/cloudinary_service.dart';
 import '../services/sync_service.dart';
 
 class TambahPengaduanPage extends StatefulWidget {
-  const TambahPengaduanPage({super.key});
+  final Lokasi? lokasiAwal;
+  final ItemInventaris? barangAwal;
+
+  const TambahPengaduanPage({super.key, this.lokasiAwal, this.barangAwal});
 
   @override
   State<TambahPengaduanPage> createState() => _TambahPengaduanPageState();
@@ -45,8 +48,51 @@ class _TambahPengaduanPageState extends State<TambahPengaduanPage> {
   Future<void> _muatLokasi() async {
     final raw = await DatabaseHelper.instance.getAllLokasi();
     if (!mounted) return;
+    final listLokasi = raw.map((e) => Lokasi.fromMap(e)).toList();
+
+    Lokasi? cocokLokasi;
+    if (widget.lokasiAwal != null) {
+      for (final lok in listLokasi) {
+        if (lok.id == widget.lokasiAwal!.id) {
+          cocokLokasi = lok;
+          break;
+        }
+      }
+    }
+
+    List<ItemInventaris> listBarang = [];
+    ItemInventaris? cocokBarang;
+    if (cocokLokasi != null && cocokLokasi.id != null) {
+      final rawItems = await DatabaseHelper.instance.getItemsByLokasi(
+        cocokLokasi.id!,
+      );
+      listBarang = rawItems.map((e) => ItemInventaris.fromMap(e)).toList();
+
+      if (widget.barangAwal != null) {
+        for (final itm in listBarang) {
+          if (itm.id == widget.barangAwal!.id) {
+            cocokBarang = itm;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
-      daftarLokasi = raw.map((e) => Lokasi.fromMap(e)).toList();
+      daftarLokasi = listLokasi;
+      lokasiTerpilih = cocokLokasi;
+      daftarBarangLokasi = listBarang;
+      barangTerpilih = cocokBarang;
+      if (cocokBarang != null) {
+        jenisLaporan = 'Laporan Kerusakan';
+        namaBarangController.text =
+            "${cocokBarang.namaBarang} (${cocokBarang.kodeUnik})";
+      } else if (widget.barangAwal != null) {
+        jenisLaporan = 'Laporan Kerusakan';
+        namaBarangController.text =
+            "${widget.barangAwal!.namaBarang} (${widget.barangAwal!.kodeUnik})";
+      }
     });
   }
 

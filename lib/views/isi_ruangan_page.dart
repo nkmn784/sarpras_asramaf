@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../database/database_helper.dart';
 import '../models/lokasi.dart';
 import '../models/item_inventaris.dart';
+import 'tambah_pengaduan_page.dart';
 
 class IsiRuanganPage extends StatefulWidget {
   final Lokasi lokasi;
@@ -190,6 +191,25 @@ class _IsiRuanganPageState extends State<IsiRuanganPage>
     );
   }
 
+  Future<void> _laporkanBarangIni(ItemInventaris item) async {
+    final terkirim = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            TambahPengaduanPage(lokasiAwal: widget.lokasi, barangAwal: item),
+      ),
+    );
+    if (terkirim == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Laporan kerusakan "${item.namaBarang}" berhasil dikirim!',
+          ),
+        ),
+      );
+    }
+  }
+
   Color _warnaTeksKondisi(String kondisi) {
     if (kondisi == 'Baik') return const Color(0xFF0F766E);
     if (kondisi == 'Rusak Ringan') return const Color(0xFFD97706);
@@ -212,11 +232,34 @@ class _IsiRuanganPageState extends State<IsiRuanganPage>
 
     if (filtered.isEmpty) {
       return Center(
-        child: Text(
-          _kataKunci.isEmpty
-              ? 'Belum ada data $kategori di ${widget.lokasi.namaLokasi}.'
-              : 'Tidak ditemukan barang dengan kata kunci "$_kataKunci".',
-          style: const TextStyle(color: Color(0xFF64748B)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.inventory_2_outlined,
+                size: 48,
+                color: Color(0xFF94A3B8),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _kataKunci.isEmpty
+                    ? 'Belum ada data $kategori di ${widget.lokasi.namaLokasi}.'
+                    : 'Tidak ditemukan barang dengan kata kunci "$_kataKunci".',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFF64748B)),
+              ),
+              if (_kataKunci.isEmpty && widget.isAdminSarpras) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Ketuk tombol + Tambah Barang di kanan bawah untuk mulai mendata.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                ),
+              ],
+            ],
+          ),
         ),
       );
     }
@@ -303,7 +346,29 @@ class _IsiRuanganPageState extends State<IsiRuanganPage>
                           _refreshData();
                         },
                       ),
-                    ],
+                    ] else
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFDC2626),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => _laporkanBarangIni(item),
+                        icon: const Icon(
+                          Icons.report_problem_outlined,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'Lapor Rusak',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -9,6 +10,7 @@ import '../services/sync_service.dart';
 import 'isi_ruangan_page.dart';
 import 'pencarian_barang_page.dart';
 import 'pengaturan_page.dart';
+import 'tambah_pengaduan_page.dart';
 
 class HomePage extends StatefulWidget {
   final bool isAdminSarpras;
@@ -334,11 +336,6 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Cari Barang Lintas Ruangan',
-            onPressed: () => _bukaPencarian(),
-            icon: const Icon(Icons.search_rounded, color: Color(0xFF0F766E)),
-          ),
           if (widget.isAdminSarpras)
             IconButton(
               tooltip: 'Ekspor Excel (.xlsx)',
@@ -354,20 +351,21 @@ class _HomePageState extends State<HomePage> {
                       color: Color(0xFF0F766E),
                     ),
             ),
-          IconButton(
-            tooltip: 'Sinkronisasi Cloud',
-            onPressed: _isSyncing ? null : () => _jalankanSync(senyap: false),
-            icon: _isSyncing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(
-                    Icons.cloud_sync_rounded,
-                    color: Color(0xFF0F766E),
-                  ),
-          ),
+          if (!kIsWeb)
+            IconButton(
+              tooltip: 'Sinkronisasi Cloud',
+              onPressed: _isSyncing ? null : () => _jalankanSync(senyap: false),
+              icon: _isSyncing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(
+                      Icons.cloud_sync_rounded,
+                      color: Color(0xFF0F766E),
+                    ),
+            ),
           IconButton(
             tooltip: 'Pengaturan & Akun',
             icon: const Icon(Icons.settings_rounded, color: Color(0xFF334155)),
@@ -386,7 +384,7 @@ class _HomePageState extends State<HomePage> {
       body: RefreshIndicator(
         onRefresh: () => _jalankanSync(senyap: false),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
           children: [
             Container(
               padding: const EdgeInsets.all(18),
@@ -506,7 +504,7 @@ class _HomePageState extends State<HomePage> {
                     Text(
                       widget.isAdminSarpras
                           ? 'Belum ada data ruangan.\nTekan tombol + Tambah Ruangan atau tarik layar ke bawah untuk Sync.'
-                          : 'Belum ada data ruangan.\nTekan ikon awan di kanan atas untuk memuat data terbaru.',
+                          : 'Belum ada data ruangan.\nTarik layar ke bawah untuk memuat data terbaru.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFF64748B)),
                     ),
@@ -557,7 +555,7 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                         ),
-                        if (widget.isAdminSarpras)
+                        if (!kIsWeb && widget.isAdminSarpras)
                           Icon(
                             lokasi.isSynced == 1
                                 ? Icons.cloud_done
@@ -620,7 +618,29 @@ class _HomePageState extends State<HomePage> {
               icon: const Icon(Icons.add),
               label: const Text('Tambah Ruangan'),
             )
-          : null,
+          : FloatingActionButton.extended(
+              backgroundColor: const Color(0xFF0F766E),
+              foregroundColor: Colors.white,
+              onPressed: () async {
+                final terkirim = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const TambahPengaduanPage(),
+                  ),
+                );
+                if (terkirim == true && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Laporan/usulan berhasil dikirim ke Pengurus Sarpras!',
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.campaign_rounded),
+              label: const Text('Lapor / Usul'),
+            ),
     );
   }
 }
